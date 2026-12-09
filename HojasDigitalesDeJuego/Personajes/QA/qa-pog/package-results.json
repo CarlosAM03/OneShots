@@ -1,0 +1,135 @@
+{
+  "date": "2026-12-09T10:16:11.0376226Z",
+  "zip": "C:\\Users\\Carl0\\Desktop\\D&D\\OneShot\\HojasDigitalesDeJuego\\Personajes\\zip\\HojaDeJuego_PogVladimira.zip",
+  "zipBytes": 7182613,
+  "fileCount": 21,
+  "originalImagesMatch": true,
+  "files": [
+    {
+      "file": "HojaDeJuego_PogVladimira/app.js",
+      "bytes": 72309,
+      "sha256": "A23D573E790CCC9378FB0DA85E081E733BD8E8EC6F0BE29B9CA66C26E9FE0615",
+      "matches": true
+    },
+    {
+      "file": "HojaDeJuego_PogVladimira/data.js",
+      "bytes": 19198,
+      "sha256": "D47306AF5F6178E2BEC8DD18E66926B4EFD775FD5BA09222611E2161DB01F2A8",
+      "matches": true
+    },
+    {
+      "file": "HojaDeJuego_PogVladimira/engine.js",
+      "bytes": 26844,
+      "sha256": "0B25022B0CD988BC6A67E5FF4A452B956011CA49BF00A15ECA927ABB7B42CC51",
+      "matches": true
+    },
+    {
+      "file": "HojaDeJuego_PogVladimira/index.html",
+      "bytes": 3795,
+      "sha256": "011294DF12F624643097F09A04D951FC08732A24122FE478866426AC70A7499E",
+      "matches": true
+    },
+    {
+      "file": "HojaDeJuego_PogVladimira/INFORME.md",
+      "bytes": 12994,
+      "sha256": "AD6FAD5D208B2CA877D05D342C1B7B15873114FF2D2D2BBF64039B415A40B0AA",
+      "matches": true
+    },
+    {
+      "file": "HojaDeJuego_PogVladimira/LEEME.md",
+      "bytes": 6112,
+      "sha256": "CDAC414096D97BF8455D55821332071B0FEA27D57CAE8280C80A015C78BB8DD9",
+      "matches": true
+    },
+    {
+      "file": "HojaDeJuego_PogVladimira/style.css",
+      "bytes": 19786,
+      "sha256": "28C3429606FB16D888801108B171EC60990911433A51A6AFF119F40F0045C985",
+      "matches": true
+    },
+    {
+      "file": "HojaDeJuego_PogVladimira/assets/icono/sello.svg",
+      "bytes": 325,
+      "sha256": "BB4C9286415D7AA228A4EE65963915EEB929142EEA6666276A6B2021DC7A6CA9",
+      "matches": true
+    },
+    {
+      "file": "HojaDeJuego_PogVladimira/assets/icono/inventario/armor.svg",
+      "bytes": 345,
+      "sha256": "DAF56DA74CE512E48431E08E2B76DA6D14E523502502829291EC4FF432E1D72D",
+      "matches": true
+    },
+    {
+      "file": "HojaDeJuego_PogVladimira/assets/icono/inventario/bag.svg",
+      "bytes": 341,
+      "sha256": "985FFE526BCEAE37035A2DF290FDD450B209852E03ED602860F2495DEF396E92",
+      "matches": true
+    },
+    {
+      "file": "HojaDeJuego_PogVladimira/assets/icono/inventario/bolt.svg",
+      "bytes": 318,
+      "sha256": "BD65CC4B13FAFBB706FF45FE68FA32A7F1F7D220EDE6EA7CAC1F02A0F102436B",
+      "matches": true
+    },
+    {
+      "file": "HojaDeJuego_PogVladimira/assets/icono/inventario/crossbow.svg",
+      "bytes": 373,
+      "sha256": "885BB38137DFBE2E10B26EBB9C9E022151BF1A5CD9453D395439AB833E488A6A",
+      "matches": true
+    },
+    {
+      "file": "HojaDeJuego_PogVladimira/assets/icono/inventario/dagger.svg",
+      "bytes": 322,
+      "sha256": "1F34E91143D9EA8F3B1877FF4F74B53DE9BB5152083164CFCF8AB53D5D4EC7A4",
+      "matches": true
+    },
+    {
+      "file": "HojaDeJuego_PogVladimira/assets/icono/inventario/food.svg",
+      "bytes": 350,
+      "sha256": "E38109DBF2D73384CAAA0DA62AD8400CF8F46644CF732A59CFD3FA48FC2800E5",
+      "matches": true
+    },
+    {
+      "file": "HojaDeJuego_PogVladimira/assets/icono/inventario/lantern.svg",
+      "bytes": 368,
+      "sha256": "C18488ED182246C969CE886140A0B4E65741CEEA67077D898C87275EFC3097FE",
+      "matches": true
+    },
+    {
+      "file": "HojaDeJuego_PogVladimira/assets/icono/inventario/music.svg",
+      "bytes": 343,
+      "sha256": "3E65D215470F2FB4088BF92EFA18953269B9742E05D6197DB4500CF8C4D3DB37",
+      "matches": true
+    },
+    {
+      "file": "HojaDeJuego_PogVladimira/assets/icono/inventario/oil.svg",
+      "bytes": 348,
+      "sha256": "AEE9B5CEDC8E155B10B6FA007E648D6E967226C1E236CB8C331B56AADB375F70",
+      "matches": true
+    },
+    {
+      "file": "HojaDeJuego_PogVladimira/assets/icono/inventario/sword.svg",
+      "bytes": 321,
+      "sha256": "C7E181FEC69FC9E258C59DD62FC653F0F486D3E7671AA30F3F3FFA8F97754288",
+      "matches": true
+    },
+    {
+      "file": "HojaDeJuego_PogVladimira/assets/icono/inventario/tools.svg",
+      "bytes": 348,
+      "sha256": "0D208B18958919E3F664CFADAF84EA0165413F45C23610F92EBA64F499106B45",
+      "matches": true
+    },
+    {
+      "file": "HojaDeJuego_PogVladimira/assets/imagen/pog-artes.png",
+      "bytes": 3652253,
+      "sha256": "7EF57F98351A259398C8749CDB15A41891F3F9857330467C7D85376FC8C094BE",
+      "matches": true
+    },
+    {
+      "file": "HojaDeJuego_PogVladimira/assets/imagen/pog-ficha.png",
+      "bytes": 3602083,
+      "sha256": "44B7DF5FCCF637AA03CA36EFE08A061955BC31A10E35BC2E5C30AEFBB107F567",
+      "matches": true
+    }
+  ]
+}
