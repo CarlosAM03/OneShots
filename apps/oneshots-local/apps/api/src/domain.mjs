@@ -4,6 +4,7 @@ const scrypt=promisify(scryptCallback);
 export class DomainError extends Error {
  constructor(status,code){super(code);this.status=status;this.code=code;}
 }
+/** @returns {never} */
 export function fail(status,code){throw new DomainError(status,code);}
 export const digest=v=>createHash('sha256').update(v).digest('hex');
 export const token=()=>randomBytes(32).toString('base64url');
@@ -32,6 +33,7 @@ function canonical(v){
  return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}';
 }
 export const requestHash=(scope,body)=>digest(canonical({scope,body}));
+/** @param {string} value */
 export function originConfig(value,dm=false){
  let u;try{u=new URL(value);}catch{fail(500,'INVALID_ORIGIN_CONFIG');}
  if(u.protocol!=='http:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash||u.origin!==value)fail(500,'INVALID_ORIGIN_CONFIG');

@@ -12,6 +12,7 @@ class SafeFilter implements ExceptionFilter {
   const res=host.switchToHttp().getResponse<Response>();
   const status=e instanceof DomainError?e.status:e instanceof HttpException?e.getStatus():500;
   const code=e instanceof DomainError?e.code:status===404?'NOT_FOUND':status===500?'INTERNAL_ERROR':'HTTP_ERROR';
+  if(status===500)console.error('Solicitud fallida (detalle privado omitido).');
   if(!res.headersSent)res.status(status).json({type:'about:blank',title:code,status,code});
  }
 }

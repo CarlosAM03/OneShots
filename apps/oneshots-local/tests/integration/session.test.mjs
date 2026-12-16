@@ -31,8 +31,8 @@ test('H1: persistencia, idempotencia, concurrencia y aislamiento (PostgreSQL rea
  const endpoint='dm/campaigns/'+c.id+'/sessions';
  assert.equal((await call(dm,'dm/campaigns/'+other.id+'/sessions',{...a,body:{...body,requestId:randomUUID()}})).status,404);
  assert.equal((await call(dm,endpoint,{cookie:a.cookie,body})).status,403);
- const created=await call(dm,endpoint,{...a,body});assert.equal(created.status,200);
- const replay=await call(dm,endpoint,{...a,body});assert.deepEqual(replay.data,created.data);
+ const created=await call(dm,endpoint,{...a,body});assert.equal(created.status,201);
+ const replay=await call(dm,endpoint,{...a,body});assert.equal(replay.status,201);assert.deepEqual(replay.data,created.data);
  assert.equal((await call(dm,endpoint,{...a,body:{...body,title:'Otro'}})).status,409);
  const sid=created.data.sessionId,root='dm/sessions/'+sid;
  const snap=await call(dm,root,a);assert.equal(snap.data.revision,'0');assert.equal(snap.data.roster.length,1);
@@ -40,14 +40,14 @@ test('H1: persistencia, idempotencia, concurrencia y aislamiento (PostgreSQL rea
  const results=await Promise.all([change('Fixture A'),change('Fixture B')]);assert.deepEqual(results.map(x=>x.status).sort(),[200,409]);
  const member=results.find(x=>x.status===200).data.memberId;
  const s1=await call(dm,root,a);assert.equal(s1.data.revision,'1');assert.equal(s1.data.roster.length,2);
- const inv=await call(dm,root+'/invites',{...a,body:{memberId:member,audience:'player',requestId:randomUUID()}});assert.equal(inv.status,200);
+ const inv=await call(dm,root+'/invites',{...a,body:{memberId:member,audience:'player',requestId:randomUUID()}});assert.equal(inv.status,201);
  const joined=await call(lan,'portal/join',{body:{code:inv.data.code}});assert.equal(joined.status,200);
  assert.equal((await call(lan,'portal/join',{body:{code:inv.data.code}})).status,401);
  const player={cookie:joined.cookie,csrf:joined.data.csrfToken};
  const me=await call(lan,'portal/me',player);assert.deepEqual(me.data,{sessionId:sid,audience:'player',assignments:[]});
  assert.equal((await call(dm,'dm/campaigns',player)).status,401);
  assert.equal((await call(lan,'dm/sessions/'+sid,player)).status,404);
- const second=await call(dm,endpoint,{...a,body:{...body,title:'CI aislada',requestId:randomUUID()}});assert.equal(second.status,200);
+ const second=await call(dm,endpoint,{...a,body:{...body,title:'CI aislada',requestId:randomUUID()}});assert.equal(second.status,201);
  assert.equal((await call(lan,'sessions/'+second.data.sessionId+'/projection',player)).status,404);
  assert.equal((await call(dm,'dm/sessions/'+second.data.sessionId+'/invites',{...a,body:{memberId:member,audience:'player',requestId:randomUUID()}})).status,404);
  const proj=await call(lan,'sessions/'+sid+'/projection',player);assert.deepEqual(proj.data,{sessionId:sid,revision:'0',mode:'black',title:'',publicationId:null,grid:false});

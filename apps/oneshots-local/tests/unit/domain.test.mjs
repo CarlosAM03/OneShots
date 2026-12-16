@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {scryptSync} from 'node:crypto';
-import {audience,assertTableAccess,checkCsrf,checkRequest,cookieValue,csrfFor,digest,DM_COOKIE,LAN_COOKIE,objectExact,originConfig,passwordMatches,requestHash,revision,sessionOpen,textValue,token,tokenValid,uuid} from '../../apps/api/src/domain.mjs';
+import {audience,assertTableAccess,checkCsrf,checkRequest,cookieValue,csrfFor,DM_COOKIE,LAN_COOKIE,objectExact,originConfig,passwordMatches,requestHash,revision,sessionOpen,textValue,token,tokenValid,uuid} from '../../apps/api/src/domain.mjs';
 const code=c=>e=>e.code===c;
 test('cookies distintas, token aleatorio y duplicados rechazados',()=>{
  const a=token(),b=token();assert.notEqual(a,b);assert.ok(tokenValid(a));
