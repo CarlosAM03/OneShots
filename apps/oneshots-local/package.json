@@ -1,0 +1,30 @@
+{
+  "name": "oneshots-local",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0 <23 || >=24 <25"
+  },
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "db:generate": "prisma generate",
+    "db:validate": "prisma validate",
+    "db:migrate": "prisma migrate deploy",
+    "build": "npm run db:generate && npm run build -w @oneshots/api && npm run build -w @oneshots/web",
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:integration": "node --test tests/integration/*.test.mjs",
+    "start": "node apps/api/dist/main.js",
+    "seed": "node apps/api/dist/seed.js"
+  },
+  "devDependencies": {
+    "prisma": "^7.0.0",
+    "typescript": "~5.9.3",
+    "@types/node": "^22.0.0",
+    "dotenv": "^17.0.0"
+  }
+}

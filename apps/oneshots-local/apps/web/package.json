@@ -1,0 +1,18 @@
+{
+  "name": "@oneshots/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build --mode dm && vite build --mode lan"
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0"
+  }
+}

@@ -1,0 +1,153 @@
+// H1 / H2 inicial. Subconjunto del modelo v0.84, no contiene todavía reglas ni hojas.
+generator client {
+ provider = "prisma-client"
+ output = "../apps/api/src/generated/prisma"
+ moduleFormat = "esm"
+ importFileExtension = "js"
+}
+datasource db {
+ provider = "postgresql"
+}
+model Campaign {
+ id String @id @db.Uuid
+ slug String @unique
+ displayName String @map("display_name")
+ archivedAt DateTime? @map("archived_at") @db.Timestamptz(6)
+ releases CampaignRelease[]
+ @@map("campaign")
+}
+model CampaignRelease {
+ id String @id @db.Uuid
+ campaignId String @map("campaign_id") @db.Uuid
+ version String
+ manifestSha String @map("manifest_sha")
+ sourceRefs Json @map("source_refs")
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ campaign Campaign @relation(fields:[campaignId],references:[id],onDelete:Restrict,onUpdate:Restrict)
+ sessions GameSession[]
+ @@unique([campaignId,version])
+ @@unique([campaignId,id])
+ @@map("campaign_release")
+}
+model GameSession {
+ id String @id @db.Uuid
+ campaignId String @map("campaign_id") @db.Uuid
+ releaseId String @map("release_id") @db.Uuid
+ title String
+ status String
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ closedAt DateTime? @map("closed_at") @db.Timestamptz(6)
+ release CampaignRelease @relation(fields:[campaignId,releaseId],references:[campaignId,id],onDelete:Restrict,onUpdate:Restrict)
+ members SessionMember[]
+ dmState DmState?
+ projection ProjectionState?
+ events EventLog[]
+ @@unique([id,releaseId])
+ @@index([campaignId,status])
+ @@map("game_session")
+}
+model LocalUser {
+ id String @id @db.Uuid
+ alias String
+ disabledAt DateTime? @map("disabled_at") @db.Timestamptz(6)
+ memberships SessionMember[]
+ admins AdminAccessSession[]
+ receipts AdminCommandReceipt[]
+ @@map("local_user")
+}
+model AdminAccessSession {
+ id String @id @db.Uuid
+ userId String @map("user_id") @db.Uuid
+ tokenHash String @unique @map("token_hash")
+ expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+ revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+ user LocalUser @relation(fields:[userId],references:[id],onDelete:Restrict,onUpdate:Restrict)
+ @@map("admin_access_session")
+}
+model AdminCommandReceipt {
+ userId String @map("user_id") @db.Uuid
+ requestId String @map("request_id") @db.Uuid
+ requestHash String @map("request_hash")
+ result Json
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ user LocalUser @relation(fields:[userId],references:[id],onDelete:Restrict,onUpdate:Restrict)
+ @@id([userId,requestId])
+ @@map("admin_command_receipt")
+}
+model SessionMember {
+ sessionId String @map("session_id") @db.Uuid
+ id String @db.Uuid
+ userId String @map("user_id") @db.Uuid
+ role String
+ active Boolean @default(true)
+ session GameSession @relation(fields:[sessionId],references:[id],onDelete:Restrict,onUpdate:Restrict)
+ user LocalUser @relation(fields:[userId],references:[id],onDelete:Restrict,onUpdate:Restrict)
+ invites AccessInvite[]
+ access AccessSession[]
+ events EventLog[]
+ @@id([sessionId,id])
+ @@unique([sessionId,userId,role])
+ @@map("session_member")
+}
+model AccessInvite {
+ id String @id @db.Uuid
+ sessionId String @map("session_id") @db.Uuid
+ memberId String @map("member_id") @db.Uuid
+ secretHash String @unique @map("secret_hash")
+ audience String
+ expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+ redeemedAt DateTime? @map("redeemed_at") @db.Timestamptz(6)
+ revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+ member SessionMember @relation(fields:[sessionId,memberId],references:[sessionId,id],onDelete:Restrict,onUpdate:Restrict)
+ @@map("access_invite")
+}
+model AccessSession {
+ id String @id @db.Uuid
+ sessionId String @map("session_id") @db.Uuid
+ memberId String @map("member_id") @db.Uuid
+ tokenHash String @unique @map("token_hash")
+ audience String
+ expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+ revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+ member SessionMember @relation(fields:[sessionId,memberId],references:[sessionId,id],onDelete:Restrict,onUpdate:Restrict)
+ @@map("access_session")
+}
+model DmState {
+ sessionId String @id @map("session_id") @db.Uuid
+ revision BigInt @default(0)
+ currentAct String? @map("current_act")
+ currentScene String? @map("current_scene")
+ currentLocation String? @map("current_location")
+ flags Json @default("{}")
+ notes Json @default("{}")
+ updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+ session GameSession @relation(fields:[sessionId],references:[id],onDelete:Restrict,onUpdate:Restrict)
+ @@map("dm_state")
+}
+model ProjectionState {
+ sessionId String @id @map("session_id") @db.Uuid
+ revision BigInt @default(0)
+ mode String @default("black")
+ updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+ session GameSession @relation(fields:[sessionId],references:[id],onDelete:Restrict,onUpdate:Restrict)
+ @@map("projection_state")
+}
+model EventLog {
+ sessionId String @map("session_id") @db.Uuid
+ id String @db.Uuid
+ aggregateKind String @map("aggregate_kind")
+ aggregateKey String @map("aggregate_key")
+ revision BigInt
+ actorMemberId String? @map("actor_member_id") @db.Uuid
+ requestId String? @map("request_id") @db.Uuid
+ eventType String @map("event_type")
+ safeDetail Json @map("safe_detail")
+ at DateTime @default(now()) @db.Timestamptz(6)
+ session GameSession @relation(fields:[sessionId],references:[id],onDelete:Restrict,onUpdate:Restrict)
+ actor SessionMember? @relation(fields:[sessionId,actorMemberId],references:[sessionId,id],onDelete:Restrict,onUpdate:Restrict)
+ @@id([sessionId,id])
+ @@unique([sessionId,aggregateKind,aggregateKey,revision])
+ @@index([sessionId,at])
+ @@map("event_log")
+}
+
