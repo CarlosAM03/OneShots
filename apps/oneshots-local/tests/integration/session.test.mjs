@@ -9,7 +9,7 @@ const safe=process.env.ONESHOTS_TEST_FIXTURE==='1';
 async function call(origin,path,{body,cookie,csrf,originHeader=origin}={}){
  const headers={...(cookie?{Cookie:cookie}:{}),...(csrf?{'X-CSRF-Token':csrf}:{})};
  if(body!==undefined){headers['Content-Type']='application/json';headers.Origin=originHeader;}
- const r=await fetch(origin+'/api/v1/'+path,{method:body===undefined?'GET':'POST',headers});
+ const r=await fetch(origin+'/api/v1/'+path,{method:body===undefined?'GET':'POST',headers,body:body===undefined?undefined:JSON.stringify(body)});
  return {status:r.status,data:await r.json().catch(()=>null),cookie:r.headers.get('set-cookie')?.split(';')[0]};
 }
 test('H1: persistencia, idempotencia, concurrencia y aislamiento (PostgreSQL real)',async()=>{
@@ -19,7 +19,11 @@ test('H1: persistencia, idempotencia, concurrencia y aislamiento (PostgreSQL rea
  assert.equal((await call(lan,'dm/campaigns')).status,404);
  assert.equal((await call(dm,'dm/campaigns')).status,401);
  assert.equal((await call(dm,'dm/auth/login',{body:{credential:password},originHeader:lan})).status,403);
- const login=await call(dm,'dm/auth/login',{body:{credential:password}});assert.equal(login.status,200);
+ // Regression: a real JSON request is sent; incomplete/extra fields and bad credentials remain rejected.
+ const empty=await call(dm,'dm/auth/login',{body:{}});assert.equal(empty.status,400);assert.equal(empty.data?.code,'INVALID_BODY');
+ const extra=await call(dm,'dm/auth/login',{body:{credential:'fixture-invalid',role:'dm'}});assert.equal(extra.status,400);assert.equal(extra.data?.code,'INVALID_BODY');
+ const invalid=await call(dm,'dm/auth/login',{body:{credential:'fixture-invalid'}});assert.equal(invalid.status,401);assert.equal(invalid.data?.code,'INVALID_CREDENTIAL');
+ const login=await call(dm,'dm/auth/login',{body:{credential:password}});assert.equal(login.status,200,'DM login status; code='+String(login.status===200?'ok':login.data?.code||'UNKNOWN'));
  const a={cookie:login.cookie,csrf:login.data.csrfToken};
  const pub=await call(lan,'portal/campaigns');assert.equal(pub.status,200);
  assert.ok(!pub.data.some(c=>c.slug==='sandbox'||'id'in c||'releases'in c));
