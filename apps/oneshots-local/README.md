@@ -40,3 +40,21 @@ La última prueba necesita TEST_PROBE_FILE generado por la anterior. Reinicio no
 ## LAN (sólo tras validación de seguridad)
 Por defecto LAN_BIND=127.0.0.1. Para habilitar red de confianza: configurar LAN_BIND con IP LAN específica y LAN_ORIGIN=http://ESA_IP:8781 (puerto externo correcto); limitar firewall a la subred autorizada. DM_ORIGIN siempre loopback. HTTP LAN no cifra credenciales efímeras: TLS local requiere decisión y pruebas antes de redes no confiables. No abrir puertos en router. No usar VPN/proxy sin nueva revisión de seguridad. No compartir contraseña DM.
 
+
+## Validación local Windows sin instalar dependencias (H1)
+Esperar que la revisión CI de la rama sea satisfactoria. Ejecutar desde apps/oneshots-local, con Docker Desktop operativo, y en una instancia nueva de laboratorio. No usar una BD de partida real.
+```powershell
+git status --short
+git pull --ff-only origin feat/oneshots-local-platform
+Get-NetTCPConnection -LocalPort 8780,8781 -State Listen -ErrorAction SilentlyContinue
+docker compose ls
+# Si ambos puertos están libres y no existe una instancia previa, generar credenciales una sola vez:
+node .\scripts\setup.mjs
+docker compose -p oneshots-h1-lab config --quiet
+docker compose -p oneshots-h1-lab up --build -d
+docker compose -p oneshots-h1-lab ps
+Invoke-RestMethod http://127.0.0.1:8780/api/v1/dm/health
+Invoke-RestMethod http://127.0.0.1:8781/api/v1/health
+```
+Guardar la contraseña mostrada sólo en el equipo local. No enviar el contenido de .env, contraseña o tokens a chats ni logs. Ambos puertos quedan en loopback por defecto. El prefijo `-p oneshots-h1-lab` crea una instancia y volumen separados; utilizar ese mismo prefijo en todas las operaciones sobre el laboratorio. La prueba de red puede ejecutarse con `$env:COMPOSE_PROJECT_NAME='oneshots-h1-lab'; node .\tests\integration\docker-network-probe.mjs`.
+Para detener: `docker compose -p oneshots-h1-lab down` (sin -v). Mantener LAN deshabilitada y no iniciar campañas reales. La prueba de restauración automatizada se ejecuta sólo en CI desechable; no ejecutarla contra el volumen del usuario.

@@ -32,6 +32,13 @@ jobs:
       - name: Resolve dependencies (temporary lock until reviewed)
         run: |
           if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+      - name: Preserve resolved dependency lock for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: oneshots-local-package-lock
+          path: apps/oneshots-local/package-lock.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Validate schema, build and unit tests
         run: |
           npm run db:validate
@@ -63,7 +70,7 @@ jobs:
         run: |
           npm run test:integration
           docker compose exec -T db psql -U oneshots_owner -d oneshots < tests/integration/db-constraints.sql
-          test -z "$(docker compose port db 5432 2>/dev/null || true)"
+          node tests/integration/docker-network-probe.mjs
       - name: Verify persisted state after container restart
         run: |
           docker compose restart db app
@@ -72,6 +79,8 @@ jobs:
             sleep 2
           done
           node tests/integration/restart-probe.mjs
+      - name: Verify logical backup and restore into a separate database
+        run: node tests/integration/restore-probe.mjs
       - name: Stop disposable instance
         if: always()
         run: docker compose down
