@@ -24,6 +24,7 @@ jobs:
       actions: read
     outputs:
       needs_lock_promotion: ${{ steps.lock.outputs.needs_promotion }}
+      lock_sha: ${{ steps.lock.outputs.sha }}
     defaults:
       run:
         working-directory: apps/oneshots-local
@@ -43,12 +44,16 @@ jobs:
           if [ -f package-lock.json ]; then
             echo 'needs_promotion=false' >> "$GITHUB_OUTPUT"
           else
-            # Fixed public repository, run, artifact and digest; never resolve new versions.
+            # Start with the previously validated tree; change only the patched Effect dependency.
             gh run download 49835967872 --repo CarlosAM03/OneShots --name oneshots-local-package-lock --dir "$RUNNER_TEMP/oneshots-lock"
             echo '58d444f2039739556268ca18b33ca2e7ca166d54d965a7da5458cf00470acb0c  '"$RUNNER_TEMP/oneshots-lock/package-lock.json" | sha256sum --check
             cp "$RUNNER_TEMP/oneshots-lock/package-lock.json" package-lock.json
+            cp package-lock.json "$RUNNER_TEMP/original-lock.json"
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+            node scripts/verify-lock-patch.mjs "$RUNNER_TEMP/original-lock.json" package-lock.json
             echo 'needs_promotion=true' >> "$GITHUB_OUTPUT"
           fi
+          echo "sha=$(sha256sum package-lock.json | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Verify dependency tree and install locked versions
         run: npm ci --no-audit --no-fund
       - name: Audit locked dependencies
@@ -103,7 +108,7 @@ jobs:
       - name: Verify logical backup and restore into a separate database
         run: node tests/integration/restore-probe.mjs
       - name: Stop disposable instance
-        if: always()
+        if: always() && hashFiles('apps/oneshots-local/.env') != ''
         run: docker compose down
 
   promote-reviewed-lock:
@@ -125,6 +130,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_HEAD: ${{ github.sha }}
+          LOCK_SHA: ${{ needs.foundation.outputs.lock_sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -132,8 +138,9 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           test "$(git ls-remote origin "$target" | cut -f1)" = "$EXPECTED_HEAD"
           test ! -e apps/oneshots-local/package-lock.json
-          gh run download 49835967872 --repo CarlosAM03/OneShots --name oneshots-local-package-lock --dir "$RUNNER_TEMP/oneshots-lock"
-          echo '58d444f2039739556268ca18b33ca2e7ca166d54d965a7da5458cf00470acb0c  '"$RUNNER_TEMP/oneshots-lock/package-lock.json" | sha256sum --check
+          [[ "$LOCK_SHA" =~ ^[0-9a-f]{64}$ ]]
+          gh run download "$GITHUB_RUN_ID" --repo CarlosAM03/OneShots --name oneshots-local-package-lock --dir "$RUNNER_TEMP/oneshots-lock"
+          echo "$LOCK_SHA  $RUNNER_TEMP/oneshots-lock/package-lock.json" | sha256sum --check
           cp "$RUNNER_TEMP/oneshots-lock/package-lock.json" apps/oneshots-local/package-lock.json
           git add -- apps/oneshots-local/package-lock.json
           test "$(git diff --cached --name-only)" = apps/oneshots-local/package-lock.json

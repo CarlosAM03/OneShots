@@ -26,5 +26,10 @@
     "typescript": "~5.9.3",
     "@types/node": "^22.0.0",
     "dotenv": "^17.0.0"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.1"
+    }
   }
 }
