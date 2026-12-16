@@ -19,6 +19,11 @@ jobs:
   foundation:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      needs_lock_promotion: ${{ steps.lock.outputs.needs_promotion }}
     defaults:
       run:
         working-directory: apps/oneshots-local
@@ -29,9 +34,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Resolve dependencies (temporary lock until reviewed)
+      - name: Recover exact successful CI lock if not tracked yet
+        id: lock
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+          set -euo pipefail
+          if [ -f package-lock.json ]; then
+            echo 'needs_promotion=false' >> "$GITHUB_OUTPUT"
+          else
+            # Fixed public repository, run, artifact and digest; never resolve new versions.
+            gh run download 49835967872 --repo CarlosAM03/OneShots --name oneshots-local-package-lock --dir "$RUNNER_TEMP/oneshots-lock"
+            echo '58d444f2039739556268ca18b33ca2e7ca166d54d965a7da5458cf00470acb0c  '"$RUNNER_TEMP/oneshots-lock/package-lock.json" | sha256sum --check
+            cp "$RUNNER_TEMP/oneshots-lock/package-lock.json" package-lock.json
+            echo 'needs_promotion=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Verify dependency tree and install locked versions
+        run: npm ci --no-audit --no-fund
+      - name: Audit locked dependencies
+        run: npm audit --audit-level=high
       - name: Preserve resolved dependency lock for review
         uses: actions/upload-artifact@v4
         with:
@@ -84,3 +105,37 @@ jobs:
       - name: Stop disposable instance
         if: always()
         run: docker compose down
+
+  promote-reviewed-lock:
+    # Temporary migration only. A read-only full CI run must succeed first.
+    # No dependency install, arbitrary inputs, PR code or third-party steps with a write token.
+    if: github.event_name == 'push' && github.repository == 'CarlosAM03/OneShots' && github.ref == 'refs/heads/feat/oneshots-local-platform' && needs.foundation.outputs.needs_lock_promotion == 'true'
+    needs: foundation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: true
+      - name: Commit only the validated lockfile (fast-forward only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_HEAD: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          target=refs/heads/feat/oneshots-local-platform
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git ls-remote origin "$target" | cut -f1)" = "$EXPECTED_HEAD"
+          test ! -e apps/oneshots-local/package-lock.json
+          gh run download 49835967872 --repo CarlosAM03/OneShots --name oneshots-local-package-lock --dir "$RUNNER_TEMP/oneshots-lock"
+          echo '58d444f2039739556268ca18b33ca2e7ca166d54d965a7da5458cf00470acb0c  '"$RUNNER_TEMP/oneshots-lock/package-lock.json" | sha256sum --check
+          cp "$RUNNER_TEMP/oneshots-lock/package-lock.json" apps/oneshots-local/package-lock.json
+          git add -- apps/oneshots-local/package-lock.json
+          test "$(git diff --cached --name-only)" = apps/oneshots-local/package-lock.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'build(platform): track exact H1 validated npm lockfile'
+          git push origin HEAD:"$target"

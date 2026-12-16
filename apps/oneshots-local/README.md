@@ -2,12 +2,12 @@
 Fundación de la plataforma multicampaña. Rama de desarrollo, **no utilizar aún para una sesión real**. No altera DeathSleep ni las hojas existentes.
 
 ## Preflight local
-Consultar docs/H0-H1.md y checkpoint v0.84 fuera de Git. Requiere Node 22.18+ o 24, npm, Docker Compose v2, puertos libres 8780/8781. Verificar git status antes de cambiar de rama. No usar red WAN ni red invitada. No copiar .env, backups, PDFs, ZIP o material DM a este repositorio público.
+Consultar docs/H0-H1.md y checkpoint operativo v0.86 en Drive (transferencia pendiente), diseño v0.84 aprobado. Requiere Node 22.18+ o 24, npm, Docker Compose v2, puertos libres 8780/8781. Verificar git status antes de cambiar de rama. No usar red WAN ni red invitada. No copiar .env, backups de partidas reales, credenciales ni ZIP al repositorio. Los recursos de campaña se conservan en Drive; no publicar contenido DM en el portal LAN.
 
 ## Arranque de desarrollo (después de revisar CI)
 Desde apps/oneshots-local:
 ```sh
-npm install
+npm ci
 npm run db:validate
 npm run build
 npm test
@@ -16,7 +16,7 @@ docker compose config --quiet
 docker compose up --build -d
 docker compose ps
 ```
-setup genera .env exclusivamente si no existe y muestra una contraseña DM aleatoria local una sola vez; guardarla en un gestor seguro. No mostrarla en capturas/logs. npm install genera package-lock.json: revisar y versionar ese lockfile en un commit posterior; no hay lockfile validado todavía. Revisar npm audit y no usar --force.
+setup genera .env exclusivamente si no existe y muestra una contraseña DM aleatoria local una sola vez; guardarla en un gestor seguro. No mostrarla en capturas/logs. El lockfile exacto generado por CI se incorpora mediante un puente temporal; no arrancar si todavía no está en Git. Docker exige package-lock.json y usa npm ci. Revisar npm audit y no usar --force.
 
 DM: http://127.0.0.1:8780 · portal: http://127.0.0.1:8781. Ambos inicialmente loopback. PostgreSQL sin publicación de puerto, volumen pgdata. El migrador tiene rol propietario separado; runtime no debe ejecutar DDL ni modificar releases. docker compose down conserva datos; **no ejecutar down -v**, db reset o db push. No cambiar contraseñas editando .env sobre un volumen inicializado sin un procedimiento de rotación.
 
@@ -35,14 +35,14 @@ docker compose restart db app
 # Esperar health 200 en ambos puertos, luego:
 node tests/integration/restart-probe.mjs
 ```
-La última prueba necesita TEST_PROBE_FILE generado por la anterior. Reinicio no equivale a prueba de restauración de respaldo; ésta queda pendiente.
+La última prueba necesita TEST_PROBE_FILE generado por la anterior. CI ya comprobó restauración lógica en otra base desechable (run 49835967872); falta un runbook de recuperación de partidas reales.
 
 ## LAN (sólo tras validación de seguridad)
 Por defecto LAN_BIND=127.0.0.1. Para habilitar red de confianza: configurar LAN_BIND con IP LAN específica y LAN_ORIGIN=http://ESA_IP:8781 (puerto externo correcto); limitar firewall a la subred autorizada. DM_ORIGIN siempre loopback. HTTP LAN no cifra credenciales efímeras: TLS local requiere decisión y pruebas antes de redes no confiables. No abrir puertos en router. No usar VPN/proxy sin nueva revisión de seguridad. No compartir contraseña DM.
 
 
 ## Validación local Windows sin instalar dependencias (H1)
-Esperar que la revisión CI de la rama sea satisfactoria. Ejecutar desde apps/oneshots-local, con Docker Desktop operativo, y en una instancia nueva de laboratorio. No usar una BD de partida real.
+Esperar que package-lock.json esté versionado y la revisión CI de la rama sea satisfactoria. Ejecutar desde apps/oneshots-local, con Docker Desktop operativo, y en una instancia nueva de laboratorio. No usar una BD de partida real.
 ```powershell
 git status --short
 git pull --ff-only origin feat/oneshots-local-platform
