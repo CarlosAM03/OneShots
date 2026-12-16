@@ -16,7 +16,7 @@ docker compose config --quiet
 docker compose up --build -d
 docker compose ps
 ```
-setup genera .env exclusivamente si no existe y muestra una contraseña DM aleatoria local una sola vez; guardarla en un gestor seguro. No mostrarla en capturas/logs. El lockfile exacto generado por CI se incorpora mediante un puente temporal; no arrancar si todavía no está en Git. Docker exige package-lock.json y usa npm ci. Revisar npm audit y no usar --force.
+setup genera .env exclusivamente si no existe y muestra una contraseña DM aleatoria local una sola vez; guardarla en un gestor seguro. No mostrarla en capturas/logs. El lockfile validado ya está versionado (commit ca5019f); CI exige el archivo rastreado y no lo regenera. Docker exige package-lock.json y usa npm ci. Revisar npm audit y no usar --force.
 
 DM: http://127.0.0.1:8780 · portal: http://127.0.0.1:8781. Ambos inicialmente loopback. PostgreSQL sin publicación de puerto, volumen pgdata. El migrador tiene rol propietario separado; runtime no debe ejecutar DDL ni modificar releases. docker compose down conserva datos; **no ejecutar down -v**, db reset o db push. No cambiar contraseñas editando .env sobre un volumen inicializado sin un procedimiento de rotación.
 
@@ -42,14 +42,15 @@ Por defecto LAN_BIND=127.0.0.1. Para habilitar red de confianza: configurar LAN_
 
 
 ## Validación local Windows sin instalar dependencias (H1)
-Esperar que package-lock.json esté versionado y la revisión CI de la rama sea satisfactoria. Ejecutar desde apps/oneshots-local, con Docker Desktop operativo, y en una instancia nueva de laboratorio. No usar una BD de partida real.
+El lockfile ya está versionado; comprobar que la ejecución CI posterior a retirar el puente temporal sea satisfactoria antes de arrancar. Ejecutar desde apps/oneshots-local, con Docker Desktop operativo, y en una instancia nueva de laboratorio. No usar una BD de partida real.
 ```powershell
 git status --short
 git pull --ff-only origin feat/oneshots-local-platform
 Get-NetTCPConnection -LocalPort 8780,8781 -State Listen -ErrorAction SilentlyContinue
 docker compose ls
 # Si ambos puertos están libres y no existe una instancia previa, generar credenciales una sola vez:
-node .\scripts\setup.mjs
+if (-not (Test-Path .env)) { node .\scripts\setup.mjs }
+# Si .env ya existe, comprobar localmente que pertenece al laboratorio y que LAN_BIND=127.0.0.1.
 docker compose -p oneshots-h1-lab config --quiet
 docker compose -p oneshots-h1-lab up --build -d
 docker compose -p oneshots-h1-lab ps
