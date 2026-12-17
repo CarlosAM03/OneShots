@@ -36,64 +36,7 @@ jobs:
           git -c core.autocrlf=true checkout-index --prefix="$RUNNER_TEMP/oneshots-crlf/" -- scripts/db-init.sh
           script="$RUNNER_TEMP/oneshots-crlf/apps/oneshots-local/scripts/db-init.sh"
           test -s "$script"
-          if grep -q         run: git ls-files --error-unmatch package-lock.json
-      - name: Verify dependency tree and install locked versions
-        run: npm ci --no-audit --no-fund
-      - name: Audit locked dependencies
-        run: npm audit --audit-level=high
-      - name: Preserve resolved dependency lock for review
-        uses: actions/upload-artifact@v4
-        with:
-          name: oneshots-local-package-lock
-          path: apps/oneshots-local/package-lock.json
-          if-no-files-found: error
-          retention-days: 14
-      - name: Validate schema, build and unit tests
-        run: |
-          npm run db:validate
-          npm run build
-          npm test
-      - name: Generate disposable local-only credentials
-        run: |
-          umask 077
-          npm run setup > "$RUNNER_TEMP/oneshots-setup.txt"
-          pass=$(sed -n 's/^Creado .env local. Contraseña DM (guardar fuera de Git): //p' "$RUNNER_TEMP/oneshots-setup.txt")
-          test -n "$pass"
-          echo "::add-mask::$pass"
-          printf 'TEST_DM_PASSWORD=%s\n' "$pass" >> "$GITHUB_ENV"
-          echo 'ONESHOTS_TEST_FIXTURE=1' >> "$GITHUB_ENV"
-          echo "TEST_PROBE_FILE=$RUNNER_TEMP/oneshots-probe.json" >> "$GITHUB_ENV"
-          rm "$RUNNER_TEMP/oneshots-setup.txt"
-      - name: Build and start disposable Compose
-        run: |
-          docker compose config --quiet
-          docker compose up -d --build
-          for attempt in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:8780/api/v1/dm/health >/dev/null && curl -fsS http://127.0.0.1:8781/api/v1/health >/dev/null; then break; fi
-            sleep 2
-          done
-          curl -fsS http://127.0.0.1:8780/api/v1/dm/health
-          curl -fsS http://127.0.0.1:8781/api/v1/health
-          docker compose run --rm migrate npm run seed -- --fixture
-      - name: Run PostgreSQL integration and privilege checks
-        run: |
-          npm run test:integration
-          docker compose exec -T db psql -U oneshots_owner -d oneshots < tests/integration/db-constraints.sql
-          node tests/integration/docker-network-probe.mjs
-      - name: Verify persisted state after container restart
-        run: |
-          docker compose restart db app
-          for attempt in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:8780/api/v1/dm/health >/dev/null; then break; fi
-            sleep 2
-          done
-          node tests/integration/restart-probe.mjs
-      - name: Verify logical backup and restore into a separate database
-        run: node tests/integration/restore-probe.mjs
-      - name: Stop disposable instance
-        if: always() && hashFiles('apps/oneshots-local/.env') != ''
-        run: docker compose down
-\r' "$script"; then echo 'CRLF in Linux init script' >&2; exit 1; fi
+          node -e 'if (require("node:fs").readFileSync(process.argv[1]).includes(13)) throw new Error("CRLF in Linux init script")' "$script"
           sh -n "$script"
       - name: Require tracked dependency lock
         run: git ls-files --error-unmatch package-lock.json
