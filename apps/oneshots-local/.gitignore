@@ -1,0 +1,14 @@
+node_modules/
+dist/
+apps/api/src/generated/
+.env
+.env.*
+!.env.example
+runtime/
+backups/
+assets-private/
+*.dump
+*.log
+*.tsbuildinfo
+coverage/
+

@@ -1,0 +1,54 @@
+name: oneshots-local
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: oneshots
+      POSTGRES_USER: oneshots_owner
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?Run npm run setup}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Run npm run setup}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./scripts/db-init.sh:/docker-entrypoint-initdb.d/10-runtime-role.sh:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oneshots_owner -d oneshots"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+  migrate:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://oneshots_owner:${DB_OWNER_PASSWORD}@db:5432/oneshots
+    command: ["sh", "-c", "npm run db:migrate && npm run seed"]
+    networks: [data]
+    depends_on:
+      db:
+        condition: service_healthy
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://oneshots_app:${APP_DB_PASSWORD}@db:5432/oneshots
+      DM_PASSWORD_HASH: ${DM_PASSWORD_HASH:?Run npm run setup}
+      DM_ORIGIN: ${DM_ORIGIN:-http://127.0.0.1:8780}
+      LAN_ORIGIN: ${LAN_ORIGIN:-http://127.0.0.1:8781}
+      BIND_HOST: 0.0.0.0
+    ports:
+      - "127.0.0.1:${DM_PORT:-8780}:8780"
+      - "${LAN_BIND:-127.0.0.1}:${LAN_PORT:-8781}:8781"
+    networks: [edge,data]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+volumes:
+  pgdata:
+networks:
+  edge:
+  data:
+    internal: true
+
